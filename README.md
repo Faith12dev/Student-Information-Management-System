@@ -1,68 +1,99 @@
 # SIMS — Student Information Management System
 
-SIMS is a school student-record app built with Expo / React Native and a PHP/MySQL API. It supports Android, iOS through Expo Go, and the web during local development.
+SIMS is a school records management application built with Expo and React Native, with a PHP and MySQL API. It runs on iOS and Android through Expo Go and can also be opened as a web application.
 
-## Features
+## What SIMS can do
 
-- Student registration with automatically generated admission numbers, profile editing, search, status filters, and pagination
-- Guardian contacts, previous-school history, class and term enrolments, co-curricular activities, and student documents
-- Student transfers and archive-as-withdrawn workflow
-- Role-based access for Administrators, Head Teachers, Records Officers, and Class Teachers
-- Administrator tools for staff accounts, user accounts, and class-teacher assignments
+- Register students and automatically generate admission numbers
+- Search and filter student records, view profiles, and update student information
+- Maintain guardian contacts and previous-school history
+- Record class and academic-term enrolments, roll numbers, and outcomes
+- Record co-curricular activities
+- Upload, view, download, and remove student documents
+- Record student transfers and archive withdrawn records
+- Apply role-based access for Administrators, Head Teachers, Records Officers, and Class Teachers
+- Let Administrators manage staff accounts, user accounts, and class-teacher assignments
+- Organize classes across Nursery, Primary, and Secondary levels
 
+## Technology
+
+- Expo and React Native
+- PHP 8.1+ API
+- MySQL or MariaDB database
+- XAMPP for local development on Windows
 
 ## Requirements
 
 - Node.js 20.19 or newer and npm
-- PHP 8.1 or newer with `pdo_mysql` and `mbstring`
+- PHP 8.1 or newer with `pdo_mysql` and `mbstring` enabled
 - MySQL 8.0 or MariaDB 10.6
-- XAMPP is a convenient local Windows setup
+- Expo Go on a physical iPhone or Android phone for mobile demonstrations
 
-## Database and API setup
+## Set up the database and API
 
-1. Start Apache and MySQL.
-2. In phpMyAdmin, import [`database/sims-coursework-demo.sql`](database/sims-coursework-demo.sql) to create the database, tables, lookup rows, and fictional demo records in one step. Import only into a fresh database; it is not a migration script. The separate schema and seed files are also available under `api/`.
-3. Copy `api/config.local.php.example` to `api/config.local.php`. Set the database credentials and replace the example API secret with a private random value of at least 32 characters. Do not commit `config.local.php`.
-4. If you imported only `api/schema.sql`, run the repeatable sample-data scripts in phpMyAdmin to add class and term choices:
-   - `api/seed-classes.sql` adds Baby, Middle, and Top Class; P.1–P.7; and S.1–S.6.
-   - `api/seed-terms-2026.sql` adds Uganda's 2026 term records if missing. Check dates against your school's calendar before using them for official records.
-5. From the project root, create the first admin account in a new database:
+1. Start Apache and MySQL from the XAMPP Control Panel.
+2. Open phpMyAdmin and import the original SIMS database export supplied with this project. Import it into a clean database, and note the database name used by the export.
+3. Copy `api/config.local.php.example` to `api/config.local.php`.
+4. In `api/config.local.php`, enter the local MySQL host, database name, username, and password. Set a private API secret of at least 32 characters.
+5. Confirm Apache has `mod_rewrite` enabled.
+6. Open the API health page in a browser. For this XAMPP folder layout, use:
 
-   ```powershell
-   php api/bootstrap-admin.php admin "System Administrator"
+   ```text
+   http://localhost/SIMS/SIMS/api/health
    ```
 
-   The script prints a randomly generated one-time password. Save it securely, sign in, and change it. It refuses to create another bootstrap account when an active Administrator already exists.
-6. Open the API health endpoint in a browser. If your checkout is under `htdocs/SIMS/SIMS`, use `http://localhost/SIMS/SIMS/api/health`. It should return `{"success":true,"data":{"status":"ok"}}`.
+   A healthy API returns a JSON response with `"success": true` and status `"ok"`.
 
-Uploaded documents are stored in `api/private_documents` by default and that folder denies direct web access. Back it up separately from the database. The application limit is 10 MB; PHP's `upload_max_filesize` and `post_max_size` must also allow the upload size.
+## Run SIMS
 
-The coursework SQL bundle contains fictional sample records. It does not export the current local database, user accounts/password hashes, uploaded files, or real student information. Create the Administrator separately using the CLI bootstrap step above.
-
-## Run the app
-
-From the project root:
+Open PowerShell in the project folder:
 
 ```powershell
 npm install
 npm.cmd start
 ```
 
-For the web version, run `npm.cmd run web` and open the local URL printed by Expo. For iPhone or Android, install Expo Go, scan the QR code, and keep the Expo server running.
+For the web application, run:
 
-The sign-in screen's API address must point to this computer's API. On the computer use `http://localhost/SIMS/SIMS/api`. On a phone, replace `localhost` with the computer's reachable IP address and keep the `/SIMS/SIMS/api` path. Confirm `.../api/health` opens in the phone's browser before signing in. The phone and computer must be able to reach one another over the network, and Windows Firewall must allow Apache on the private network.
+```powershell
+npm.cmd run web
+```
 
-If you install the project at a different Apache path, set `EXPO_PUBLIC_API_PATH` in a root `.env` file to the path ending in `/api` (for example `/SIMS/api`). The app uses this as its default API path; you can still change the full API address on the sign-in screen.
+For an iPhone or Android demonstration, install Expo Go, scan the QR code shown by Expo, and keep the development server running.
 
-For Expo web, allow its local origin (usually `http://localhost:8081`) in `cors_origins` in `api/config.local.php`.
+## Connect the app to the API
 
-## Role setup
+On the computer, the API address is:
 
-Use the Administrator-only **Manage staff & accounts** screen to create staff and user records. A Class Teacher account needs an active Teaching staff record and a class assignment. Students must be enrolled in that class to appear for that teacher.
+```text
+http://localhost/SIMS/SIMS/api
+```
 
-## Repository safety
+On a phone, use the computer's reachable network IP address in place of `localhost`, while keeping `/SIMS/SIMS/api`. Open the corresponding `/health` URL in the phone's browser to confirm the connection. The phone and computer need network access to each other, and Windows Firewall must allow Apache on the active private network.
 
-Do not commit credentials, `api/config.local.php`, private uploaded files, database exports containing real people, or real student records. Use fictional data for demonstrations. Review `git status` and the staged diff before pushing.
+For Expo web, add the Expo origin (usually `http://localhost:8081`) to `cors_origins` in `api/config.local.php`.
 
-See [`api/README.md`](api/README.md) for API endpoints, roles, and additional setup details.
-Use [`docs/manual-test-checklist.md`](docs/manual-test-checklist.md) as a concise demonstration checklist.
+## User roles
+
+- **Administrator:** manages staff, accounts, and class-teacher assignments, and can access student record workflows.
+- **Head Teacher:** reviews and manages student records, including archive and transfer workflows.
+- **Records Officer:** handles student registration and day-to-day student record updates.
+- **Class Teacher:** accesses students enrolled in assigned classes.
+
+Class Teacher accounts are linked to active Teaching staff records and assigned classes. Student enrolment determines which class students appear in.
+
+## Demonstration
+
+Use the [manual test checklist](docs/manual-test-checklist.md) to demonstrate the app's student, enrolment, document, transfer, and role workflows. The [API guide](api/README.md) lists the available endpoints and setup details.
+
+## Project structure
+
+```text
+SIMS/
+├── api/        PHP API, configuration example, and API documentation
+├── assets/     App icons and images
+├── docs/       Demonstration checklist
+├── src/        Reusable screens, form controls, and API services
+├── App.js      Main application and navigation flow
+└── README.md   Project overview and setup guide
+```
