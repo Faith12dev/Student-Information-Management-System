@@ -31,7 +31,18 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
+.env.*
+!.env.example
 .env*.local
+/api/config.local.php
+/api/private_documents/*
+!/api/private_documents/.htaccess
+
+# local database exports and backups
+*.sql.gz
+*.dump
+/backups/
 
 # typescript
 *.tsbuildinfo

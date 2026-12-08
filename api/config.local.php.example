@@ -1,0 +1,18 @@
+<?php
+declare(strict_types=1);
+
+// Copy this file to config.local.php and set values for your local XAMPP setup.
+return [
+    'db_host' => '127.0.0.1',
+    'db_port' => 3306,
+    'db_name' => 'school_student_info_db',
+    'db_user' => 'root',
+    'db_password' => '',
+    // Generate a private random value of at least 32 characters.
+    'api_secret' => 'replace-with-a-private-random-secret-at-least-32-characters',
+    // Add your Expo web origin here only if you use the web version.
+    'cors_origins' => ['http://localhost:8081'],
+    'token_ttl' => 3600,
+    // Optional: point to a private folder outside the public web root for production.
+    // 'document_storage_dir' => 'C:/SIMS-private-documents',
+];

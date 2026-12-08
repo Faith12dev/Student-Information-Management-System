@@ -1,0 +1,430 @@
+Document 1 of 25
+DATABASE SCHEMA DESIGN DOCUMENT
+Student Information Management System
+SIMS  |  Information Management Systems for Nursery, Primary and Secondary Schools
+
+1. Introduction and Purpose
+The Student Information Management System is the central register of the school. It securely stores and manages the complete profile of every learner in the nursery, primary and secondary sections, including personal particulars, admission records, parent and guardian details, academic history, class placement, attendance summaries, disciplinary records and participation in school activities. The database described in this document is designed to be self-contained so that the system can be deployed on its own or later integrated into a wider School Information Management System.
+2. Scope of the System
+The database supports the following functions:
+•	Registration and maintenance of learner personal and biographic details.
+•	Placement of learners in classes, streams and academic years, including promotion and repetition.
+•	Storage of parent, guardian and emergency contact information for every learner.
+•	Recording of previous schools attended and academic history at the point of admission.
+•	Summary records of attendance, discipline and co-curricular participation per term.
+•	Issuing and tracking of student documents such as identity cards and transfer letters.
+•	Role-based access for administrators, class teachers and records officers.
+3. Database Design Overview
+The schema below is independent and self-contained. It holds every table the system needs to run on its own, and can later be integrated into a wider School Information Management System by mapping the shared entities.
+Design Item	Specification
+Database name	school_student_info_db
+Abbreviation	SIMS
+Number of tables	13
+Number of attributes	119
+Foreign key references	16
+Target DBMS	MySQL 8.0 or MariaDB 10.6 (portable to PostgreSQL and SQL Server)
+Storage engine	InnoDB, for full referential integrity and transactions
+Character set	utf8mb4 with utf8mb4_unicode_ci collation
+Naming convention	Lower case, plural table names, singular snake_case column names
+Normalisation level	Third Normal Form (3NF)
+School levels covered	Nursery, Primary and Secondary
+4. Entity (Table) Summary
+The database consists of 13 tables described in the sections that follow.
+No.	Table Name	Description
+1	terms	Academic years and terms used to period-stamp all transactions.
+2	classes	Classes and streams offered by the school.
+3	staff	Teaching and non-teaching employees of the school.
+4	students	Master register of all learners in the nursery, primary and secondary sections.
+5	guardians	Parents and guardians linked to learners.
+6	student_guardians	Many-to-many link between learners and their guardians.
+7	student_enrolments	Historical record of the class occupied by a learner in each academic year.
+8	previous_schools	Academic history of the learner before joining the school.
+9	student_documents	Files and certificates attached to a learner's record.
+10	student_activities	Participation of learners in clubs, sports and other school activities.
+11	student_transfers	Records of learners leaving or being transferred from the school.
+12	users	System user accounts and their access roles.
+13	audit_log	Trail of all create, update and delete actions performed in the system.
+5. Detailed Table Structures
+Each table is presented with its attributes, data types, constraints and the meaning of every field. PK denotes the primary key and FK denotes a foreign key with the referenced table and column.
+5.1  terms
+Academic years and terms used to period-stamp all transactions.
+Column	Data Type	Constraints	Description
+term_id	INT	PK, AUTO_INCREMENT	Unique identifier of the term
+academic_year	VARCHAR(9)	NOT NULL	Academic year (e.g. 2026)
+term_name	ENUM('Term 1','Term 2','Term 3')	NOT NULL	Term within the academic year
+start_date	DATE	NOT NULL	First day of the term
+end_date	DATE	NOT NULL	Last day of the term
+is_current	BOOLEAN	NOT NULL, DEFAULT FALSE	TRUE for the term currently in progress
+created_at	DATETIME	NOT NULL, DEFAULT CURRENT_TIMESTAMP	Date and time the record was created
+updated_at	DATETIME	NULL	Date and time the record was last modified
+5.2  classes
+Classes and streams offered by the school.
+Column	Data Type	Constraints	Description
+class_id	INT	PK, AUTO_INCREMENT	Unique identifier of the class
+class_name	VARCHAR(30)	NOT NULL	Class name (e.g. Baby Class, P.4, S.2)
+stream	VARCHAR(20)	NULL	Stream or section (e.g. East, West, A, B)
+school_level	ENUM('Nursery','Primary','Secondary')	NOT NULL	Level to which the class belongs
+class_teacher_id	INT	FK -> staff.staff_id	Teacher responsible for the class
+capacity	INT	NULL	Maximum number of learners in the class
+created_at	DATETIME	NOT NULL, DEFAULT CURRENT_TIMESTAMP	Date and time the record was created
+updated_at	DATETIME	NULL	Date and time the record was last modified
+5.3  staff
+Teaching and non-teaching employees of the school.
+Column	Data Type	Constraints	Description
+staff_id	INT	PK, AUTO_INCREMENT	Unique identifier of the employee
+staff_no	VARCHAR(20)	NOT NULL, UNIQUE	Payroll/staff number
+first_name	VARCHAR(50)	NOT NULL	First name of the employee
+last_name	VARCHAR(50)	NOT NULL	Surname of the employee
+gender	ENUM('Male','Female')	NOT NULL	Sex of the employee
+phone	VARCHAR(20)	NULL	Primary telephone contact
+email	VARCHAR(100)	NULL, UNIQUE	Official e-mail address
+staff_type	ENUM('Teaching','Non-Teaching','Administration')	NOT NULL	Category of the employee
+status	ENUM('Active','On Leave','Suspended','Exited')	NOT NULL, DEFAULT 'Active'	Current employment status
+created_at	DATETIME	NOT NULL, DEFAULT CURRENT_TIMESTAMP	Date and time the record was created
+updated_at	DATETIME	NULL	Date and time the record was last modified
+5.4  students
+Master register of all learners in the nursery, primary and secondary sections.
+Column	Data Type	Constraints	Description
+student_id	INT	PK, AUTO_INCREMENT	Unique internal identifier of the student
+admission_no	VARCHAR(20)	NOT NULL, UNIQUE	Official admission/registration number
+first_name	VARCHAR(50)	NOT NULL	First name of the student
+last_name	VARCHAR(50)	NOT NULL	Surname of the student
+date_of_birth	DATE	NOT NULL	Date of birth used for age placement
+gender	ENUM('Male','Female')	NOT NULL	Sex of the student
+school_level	ENUM('Nursery','Primary','Secondary')	NOT NULL	Level the student belongs to
+class_id	INT	FK -> classes.class_id	Current class/stream of the student
+status	ENUM('Active','Transferred','Graduated','Withdrawn')	NOT NULL, DEFAULT 'Active'	Current enrolment status
+nationality	VARCHAR(40)	NULL	Nationality of the learner
+religion	VARCHAR(30)	NULL	Religious affiliation of the learner
+home_address	VARCHAR(150)	NULL	Residential address of the learner
+photo_path	VARCHAR(255)	NULL	File path of the learner's passport photograph
+admission_date	DATE	NOT NULL	Date on which the learner joined the school
+term_id	INT	FK -> terms.term_id	Term in which the learner was admitted
+created_at	DATETIME	NOT NULL, DEFAULT CURRENT_TIMESTAMP	Date and time the record was created
+updated_at	DATETIME	NULL	Date and time the record was last modified
+5.5  guardians
+Parents and guardians linked to learners.
+Column	Data Type	Constraints	Description
+guardian_id	INT	PK, AUTO_INCREMENT	Unique identifier of the guardian
+full_name	VARCHAR(100)	NOT NULL	Full name of the parent or guardian
+relationship	ENUM('Father','Mother','Guardian','Sponsor','Other')	NOT NULL	Relationship to the learner
+phone	VARCHAR(20)	NOT NULL	Primary telephone contact
+alt_phone	VARCHAR(20)	NULL	Alternative telephone contact
+email	VARCHAR(100)	NULL	E-mail address of the guardian
+occupation	VARCHAR(60)	NULL	Occupation of the guardian
+address	VARCHAR(150)	NULL	Physical or postal address
+national_id	VARCHAR(30)	NULL	National identification number
+created_at	DATETIME	NOT NULL, DEFAULT CURRENT_TIMESTAMP	Date and time the record was created
+updated_at	DATETIME	NULL	Date and time the record was last modified
+5.6  student_guardians
+Many-to-many link between learners and their guardians.
+Column	Data Type	Constraints	Description
+link_id	INT	PK, AUTO_INCREMENT	Unique identifier of the link record
+student_id	INT	NOT NULL, FK -> students.student_id	Learner concerned
+guardian_id	INT	NOT NULL, FK -> guardians.guardian_id	Guardian linked to the learner
+is_primary_contact	BOOLEAN	NOT NULL, DEFAULT FALSE	TRUE if this is the first person to be contacted
+is_fee_payer	BOOLEAN	NOT NULL, DEFAULT FALSE	TRUE if the guardian pays the school fees
+created_at	DATETIME	NOT NULL, DEFAULT CURRENT_TIMESTAMP	Date and time the record was created
+updated_at	DATETIME	NULL	Date and time the record was last modified
+5.7  student_enrolments
+Historical record of the class occupied by a learner in each academic year.
+Column	Data Type	Constraints	Description
+enrolment_id	INT	PK, AUTO_INCREMENT	Unique identifier of the enrolment record
+student_id	INT	NOT NULL, FK -> students.student_id	Learner enrolled
+class_id	INT	NOT NULL, FK -> classes.class_id	Class occupied by the learner
+term_id	INT	NOT NULL, FK -> terms.term_id	Term of the enrolment
+roll_number	VARCHAR(15)	NULL	Position number of the learner in the class register
+outcome	ENUM('Promoted','Repeated','Pending','Left')	NOT NULL, DEFAULT 'Pending'	Result of the year for the learner
+created_at	DATETIME	NOT NULL, DEFAULT CURRENT_TIMESTAMP	Date and time the record was created
+updated_at	DATETIME	NULL	Date and time the record was last modified
+5.8  previous_schools
+Academic history of the learner before joining the school.
+Column	Data Type	Constraints	Description
+history_id	INT	PK, AUTO_INCREMENT	Unique identifier of the history record
+student_id	INT	NOT NULL, FK -> students.student_id	Learner concerned
+school_name	VARCHAR(120)	NOT NULL	Name of the previous school
+class_left	VARCHAR(30)	NULL	Class the learner had reached
+year_left	VARCHAR(9)	NULL	Year in which the learner left the school
+reason_for_leaving	VARCHAR(150)	NULL	Reason given for the transfer
+created_at	DATETIME	NOT NULL, DEFAULT CURRENT_TIMESTAMP	Date and time the record was created
+updated_at	DATETIME	NULL	Date and time the record was last modified
+5.9  student_documents
+Files and certificates attached to a learner's record.
+Column	Data Type	Constraints	Description
+document_id	INT	PK, AUTO_INCREMENT	Unique identifier of the document
+student_id	INT	NOT NULL, FK -> students.student_id	Learner the document belongs to
+document_type	ENUM('Birth Certificate','Report Card','Transfer Letter','Medical Form','Photo','Other')	NOT NULL	Type of document
+file_path	VARCHAR(255)	NOT NULL	Storage location of the scanned document
+issued_date	DATE	NULL	Date on which the document was issued
+uploaded_by	INT	FK -> users.user_id	User who uploaded the document
+created_at	DATETIME	NOT NULL, DEFAULT CURRENT_TIMESTAMP	Date and time the record was created
+updated_at	DATETIME	NULL	Date and time the record was last modified
+5.10  student_activities
+Participation of learners in clubs, sports and other school activities.
+Column	Data Type	Constraints	Description
+activity_id	INT	PK, AUTO_INCREMENT	Unique identifier of the participation record
+student_id	INT	NOT NULL, FK -> students.student_id	Learner concerned
+activity_name	VARCHAR(80)	NOT NULL	Name of the club, sport or activity
+role_played	VARCHAR(50)	NULL	Position held by the learner in the activity
+term_id	INT	FK -> terms.term_id	Term in which the learner participated
+remarks	VARCHAR(200)	NULL	Comments of the patron or coach
+created_at	DATETIME	NOT NULL, DEFAULT CURRENT_TIMESTAMP	Date and time the record was created
+updated_at	DATETIME	NULL	Date and time the record was last modified
+5.11  student_transfers
+Records of learners leaving or being transferred from the school.
+Column	Data Type	Constraints	Description
+transfer_id	INT	PK, AUTO_INCREMENT	Unique identifier of the transfer record
+student_id	INT	NOT NULL, FK -> students.student_id	Learner being transferred
+transfer_date	DATE	NOT NULL	Date on which the learner left
+destination_school	VARCHAR(120)	NULL	School the learner moved to
+reason	VARCHAR(200)	NULL	Reason for the transfer
+cleared_by	INT	FK -> staff.staff_id	Officer who cleared the learner
+created_at	DATETIME	NOT NULL, DEFAULT CURRENT_TIMESTAMP	Date and time the record was created
+updated_at	DATETIME	NULL	Date and time the record was last modified
+5.12  users
+System user accounts and their access roles.
+Column	Data Type	Constraints	Description
+user_id	INT	PK, AUTO_INCREMENT	Unique identifier of the user account
+username	VARCHAR(50)	NOT NULL, UNIQUE	Login name of the user
+password_hash	VARCHAR(255)	NOT NULL	Hashed login password
+full_name	VARCHAR(100)	NOT NULL	Full name of the account holder
+role	ENUM('Administrator','Head Teacher','Class Teacher','Records Officer')	NOT NULL	Access role of the user
+linked_id	INT	NULL	Identifier of the linked staff, student or parent record
+is_active	BOOLEAN	NOT NULL, DEFAULT TRUE	TRUE if the account may be used to log in
+last_login	DATETIME	NULL	Date and time of the last successful login
+created_at	DATETIME	NOT NULL, DEFAULT CURRENT_TIMESTAMP	Date and time the record was created
+updated_at	DATETIME	NULL	Date and time the record was last modified
+5.13  audit_log
+Trail of all create, update and delete actions performed in the system.
+Column	Data Type	Constraints	Description
+log_id	BIGINT	PK, AUTO_INCREMENT	Unique identifier of the log entry
+user_id	INT	FK -> users.user_id	User who performed the action
+action	VARCHAR(30)	NOT NULL	Action performed (INSERT, UPDATE, DELETE, LOGIN)
+table_affected	VARCHAR(60)	NOT NULL	Table affected by the action
+record_id	VARCHAR(40)	NULL	Primary key of the affected record
+details	TEXT	NULL	Old and new values or other description
+action_time	DATETIME	NOT NULL, DEFAULT CURRENT_TIMESTAMP	Date and time of the action
+6. Entity Relationships
+The tables are related as follows:
+•	One class holds many students, while each student belongs to exactly one current class (1:M between classes and students).
+•	One student may have many guardians and one guardian may have many children in the school; the relationship is resolved by the student_guardians junction table (M:N).
+•	One student generates many enrolment records, one for every term or academic year attended (1:M between students and student_enrolments).
+•	One term contains many enrolments, activities and admissions (1:M from terms).
+•	One student may have many previous school records, documents, activity records and at most one active transfer record (1:M).
+•	One staff member may be the class teacher of many classes and may clear many transfers (1:M between staff and classes/student_transfers).
+•	One user account generates many audit log entries and may upload many documents (1:M).
+7. Business Rules and Integrity Constraints
+The following rules are enforced by the database and by the application built on top of it:
+1.	The admission number must be unique across the whole school and cannot be reused after a learner leaves.
+2.	A learner cannot have two active enrolment records in the same term.
+3.	Every learner must be linked to at least one guardian, and exactly one of those links must be flagged as the primary contact.
+4.	Date of birth must be consistent with the level of the class the learner is placed in (age validation at nursery and primary levels).
+5.	When a transfer record is created, the status of the learner is automatically changed to 'Transferred' and the current class is released.
+6.	Student records are never physically deleted; they are archived by changing the status field so that historical reports remain accurate.
+7.	All inserts, updates and deletes on the students table are written to the audit log together with the responsible user account.
+8. Indexing, Security and Maintenance
+•	Primary keys are indexed automatically; additional indexes are created on every foreign key column and on the columns used most often in searches, such as names, dates, reference numbers and status fields.
+•	Composite unique keys are used where a combination of columns must be unique, for example a record per person per period.
+•	Access is controlled by role through the users table, and the application grants each role only the operations it needs.
+•	Passwords are stored as one-way hashes and are never held in plain text.
+•	Every insert, update and delete on a sensitive table is written to the audit log with the user account and time.
+•	The database is backed up daily, with the backup kept off site, and the restore procedure is tested every term.
+•	Records are archived rather than deleted, so that historical reports about past terms remain accurate.
+
+ Appendix A: SQL Data Definition Script
+The script below creates the database exactly as specified above. It may be run without modification on MySQL or MariaDB.
+-- =====================================================
+-- STUDENT INFORMATION MANAGEMENT SYSTEM
+-- Database: school_student_info_db
+-- =====================================================
+CREATE DATABASE IF NOT EXISTS school_student_info_db;
+USE school_student_info_db;
+ 
+CREATE TABLE terms (
+    term_id                INT NOT NULL AUTO_INCREMENT,
+    academic_year          VARCHAR(9) NOT NULL,
+    term_name              ENUM('Term 1','Term 2','Term 3') NOT NULL,
+    start_date             DATE NOT NULL,
+    end_date               DATE NOT NULL,
+    is_current             BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at             DATETIME,
+    PRIMARY KEY (term_id)
+) ENGINE=InnoDB;
+ 
+CREATE TABLE classes (
+    class_id               INT NOT NULL AUTO_INCREMENT,
+    class_name             VARCHAR(30) NOT NULL,
+    stream                 VARCHAR(20),
+    school_level           ENUM('Nursery','Primary','Secondary') NOT NULL,
+    class_teacher_id       INT,
+    capacity               INT,
+    created_at             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at             DATETIME,
+    PRIMARY KEY (class_id)
+) ENGINE=InnoDB;
+ 
+CREATE TABLE staff (
+    staff_id               INT NOT NULL AUTO_INCREMENT,
+    staff_no               VARCHAR(20) NOT NULL UNIQUE,
+    first_name             VARCHAR(50) NOT NULL,
+    last_name              VARCHAR(50) NOT NULL,
+    gender                 ENUM('Male','Female') NOT NULL,
+    phone                  VARCHAR(20),
+    email                  VARCHAR(100) UNIQUE,
+    staff_type             ENUM('Teaching','Non-Teaching','Administration') NOT NULL,
+    status                 ENUM('Active','On Leave','Suspended','Exited') NOT NULL DEFAULT 'Active',
+    created_at             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at             DATETIME,
+    PRIMARY KEY (staff_id)
+) ENGINE=InnoDB;
+ 
+CREATE TABLE students (
+    student_id             INT NOT NULL AUTO_INCREMENT,
+    admission_no           VARCHAR(20) NOT NULL UNIQUE,
+    first_name             VARCHAR(50) NOT NULL,
+    last_name              VARCHAR(50) NOT NULL,
+    date_of_birth          DATE NOT NULL,
+    gender                 ENUM('Male','Female') NOT NULL,
+    school_level           ENUM('Nursery','Primary','Secondary') NOT NULL,
+    class_id               INT,
+    status                 ENUM('Active','Transferred','Graduated','Withdrawn') NOT NULL DEFAULT 'Active',
+    nationality            VARCHAR(40),
+    religion               VARCHAR(30),
+    home_address           VARCHAR(150),
+    photo_path             VARCHAR(255),
+    admission_date         DATE NOT NULL,
+    term_id                INT,
+    created_at             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at             DATETIME,
+    PRIMARY KEY (student_id)
+) ENGINE=InnoDB;
+ 
+CREATE TABLE guardians (
+    guardian_id            INT NOT NULL AUTO_INCREMENT,
+    full_name              VARCHAR(100) NOT NULL,
+    relationship           ENUM('Father','Mother','Guardian','Sponsor','Other') NOT NULL,
+    phone                  VARCHAR(20) NOT NULL,
+    alt_phone              VARCHAR(20),
+    email                  VARCHAR(100),
+    occupation             VARCHAR(60),
+    address                VARCHAR(150),
+    national_id            VARCHAR(30),
+    created_at             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at             DATETIME,
+    PRIMARY KEY (guardian_id)
+) ENGINE=InnoDB;
+ 
+CREATE TABLE student_guardians (
+    link_id                INT NOT NULL AUTO_INCREMENT,
+    student_id             INT NOT NULL,
+    guardian_id            INT NOT NULL,
+    is_primary_contact     BOOLEAN NOT NULL DEFAULT FALSE,
+    is_fee_payer           BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at             DATETIME,
+    PRIMARY KEY (link_id)
+) ENGINE=InnoDB;
+ 
+CREATE TABLE student_enrolments (
+    enrolment_id           INT NOT NULL AUTO_INCREMENT,
+    student_id             INT NOT NULL,
+    class_id               INT NOT NULL,
+    term_id                INT NOT NULL,
+    roll_number            VARCHAR(15),
+    outcome                ENUM('Promoted','Repeated','Pending','Left') NOT NULL DEFAULT 'Pending',
+    created_at             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at             DATETIME,
+    PRIMARY KEY (enrolment_id)
+) ENGINE=InnoDB;
+ 
+CREATE TABLE previous_schools (
+    history_id             INT NOT NULL AUTO_INCREMENT,
+    student_id             INT NOT NULL,
+    school_name            VARCHAR(120) NOT NULL,
+    class_left             VARCHAR(30),
+    year_left              VARCHAR(9),
+    reason_for_leaving     VARCHAR(150),
+    created_at             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at             DATETIME,
+    PRIMARY KEY (history_id)
+) ENGINE=InnoDB;
+ 
+CREATE TABLE student_documents (
+    document_id            INT NOT NULL AUTO_INCREMENT,
+    student_id             INT NOT NULL,
+    document_type          ENUM('Birth Certificate','Report Card','Transfer Letter','Medical Form','Photo','Other') NOT NULL,
+    file_path              VARCHAR(255) NOT NULL,
+    issued_date            DATE,
+    uploaded_by            INT,
+    created_at             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at             DATETIME,
+    PRIMARY KEY (document_id)
+) ENGINE=InnoDB;
+ 
+CREATE TABLE student_activities (
+    activity_id            INT NOT NULL AUTO_INCREMENT,
+    student_id             INT NOT NULL,
+    activity_name          VARCHAR(80) NOT NULL,
+    role_played            VARCHAR(50),
+    term_id                INT,
+    remarks                VARCHAR(200),
+    created_at             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at             DATETIME,
+    PRIMARY KEY (activity_id)
+) ENGINE=InnoDB;
+ 
+CREATE TABLE student_transfers (
+    transfer_id            INT NOT NULL AUTO_INCREMENT,
+    student_id             INT NOT NULL,
+    transfer_date          DATE NOT NULL,
+    destination_school     VARCHAR(120),
+    reason                 VARCHAR(200),
+    cleared_by             INT,
+    created_at             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at             DATETIME,
+    PRIMARY KEY (transfer_id)
+) ENGINE=InnoDB;
+ 
+CREATE TABLE users (
+    user_id                INT NOT NULL AUTO_INCREMENT,
+    username               VARCHAR(50) NOT NULL UNIQUE,
+    password_hash          VARCHAR(255) NOT NULL,
+    full_name              VARCHAR(100) NOT NULL,
+    role                   ENUM('Administrator','Head Teacher','Class Teacher','Records Officer') NOT NULL,
+    linked_id              INT,
+    is_active              BOOLEAN NOT NULL DEFAULT TRUE,
+    last_login             DATETIME,
+    created_at             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at             DATETIME,
+    PRIMARY KEY (user_id)
+) ENGINE=InnoDB;
+ 
+CREATE TABLE audit_log (
+    log_id                 BIGINT NOT NULL AUTO_INCREMENT,
+    user_id                INT,
+    action                 VARCHAR(30) NOT NULL,
+    table_affected         VARCHAR(60) NOT NULL,
+    record_id              VARCHAR(40),
+    details                TEXT,
+    action_time            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (log_id)
+) ENGINE=InnoDB;
+ 
+-- Referential integrity constraints
+ALTER TABLE classes ADD CONSTRAINT fk_classes_class_teacher_id FOREIGN KEY (class_teacher_id) REFERENCES staff(staff_id);
+ALTER TABLE students ADD CONSTRAINT fk_students_class_id FOREIGN KEY (class_id) REFERENCES classes(class_id);
+ALTER TABLE students ADD CONSTRAINT fk_students_term_id FOREIGN KEY (term_id) REFERENCES terms(term_id);
+ALTER TABLE student_guardians ADD CONSTRAINT fk_student_guardians_student_id FOREIGN KEY (student_id) REFERENCES students(student_id);
+ALTER TABLE student_guardians ADD CONSTRAINT fk_student_guardians_guardian_id FOREIGN KEY (guardian_id) REFERENCES guardians(guardian_id);
+ALTER TABLE student_enrolments ADD CONSTRAINT fk_student_enrolments_student_id FOREIGN KEY (student_id) REFERENCES students(student_id);
+ALTER TABLE student_enrolments ADD CONSTRAINT fk_student_enrolments_class_id FOREIGN KEY (class_id) REFERENCES classes(class_id);
+ALTER TABLE student_enrolments ADD CONSTRAINT fk_student_enrolments_term_id FOREIGN KEY (term_id) REFERENCES terms(term_id);
+ALTER TABLE previous_schools ADD CONSTRAINT fk_previous_schools_student_id FOREIGN KEY (student_id) REFERENCES students(student_id);
+ALTER TABLE student_documents ADD CONSTRAINT fk_student_documents_student_id FOREIGN KEY (student_id) REFERENCES students(student_id);
+ALTER TABLE student_documents ADD CONSTRAINT fk_student_documents_uploaded_by FOREIGN KEY (uploaded_by) REFERENCES users(user_id);
+ALTER TABLE student_activities ADD CONSTRAINT fk_student_activities_student_id FOREIGN KEY (student_id) REFERENCES students(student_id);
+ALTER TABLE student_activities ADD CONSTRAINT fk_student_activities_term_id FOREIGN KEY (term_id) REFERENCES terms(term_id);
+ALTER TABLE student_transfers ADD CONSTRAINT fk_student_transfers_student_id FOREIGN KEY (student_id) REFERENCES students(student_id);
+ALTER TABLE student_transfers ADD CONSTRAINT fk_student_transfers_cleared_by FOREIGN KEY (cleared_by) REFERENCES staff(staff_id);
+ALTER TABLE audit_log ADD CONSTRAINT fk_audit_log_user_id FOREIGN KEY (user_id) REFERENCES users(user_id);
