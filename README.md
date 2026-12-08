@@ -10,7 +10,6 @@ SIMS is a school student-record app built with Expo / React Native and a PHP/MyS
 - Role-based access for Administrators, Head Teachers, Records Officers, and Class Teachers
 - Administrator tools for staff accounts, user accounts, and class-teacher assignments
 
-Attendance and discipline are not included because the supplied database design has no tables for them. The app does not yet provide report or audit-log screens, or screens for maintaining class and term records.
 
 ## Requirements
 
